@@ -1,0 +1,21 @@
+{
+  "name": "blockchain-academic-credential-verification-prototype",
+  "version": "1.0.0",
+  "description": "Prototype of Optimization of a Blockchain-Based Verification Algorithm for Tamper-Resistant Academic Credentials",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node test/verify.js"
+  },
+  "keywords": [
+    "blockchain",
+    "academic-credentials",
+    "algorithm-optimization",
+    "hyperledger-fabric",
+    "sha256",
+    "ecdsa",
+    "verification"
+  ],
+  "author": "Jaifi Niel D. Abuan, Erica Jane Gonzales, Cyrine Panal",
+  "license": "MIT"
+}

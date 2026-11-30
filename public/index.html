@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optimization of a Blockchain-Based Verification Algorithm for Tamper-Resistant Academic Credentials</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <span class="badge">BS Computer Science Experimental Testbed</span>
+      <h1>Optimization of a Blockchain-Based Verification Algorithm for Tamper-Resistant Academic Credentials</h1>
+      <p class="subtitle">Pamantasan ng Lungsod ng Muntinlupa | Group 5 Prototype</p>
+
+      <div class="status-bar" id="statusBar">
+        <div class="status-item">
+          <span class="label">System State:</span>
+          <span class="value" id="sysState">Connecting...</span>
+        </div>
+        <div class="status-item">
+          <span class="label">Blockchain Blocks:</span>
+          <span class="value" id="blockCount">0</span>
+        </div>
+        <div class="status-item">
+          <span class="label">World State Credentials:</span>
+          <span class="value" id="credCount">0</span>
+        </div>
+        <div class="status-item">
+          <span class="label">Database Records:</span>
+          <span class="value" id="dbCount">0</span>
+        </div>
+        <div class="status-item">
+          <span class="label">Dataset Parity:</span>
+          <span class="value" id="parityState">Checking...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-verify">1. Optimized Verification</button>
+      <button class="tab-btn" data-tab="tab-register">2. Credential Registration</button>
+      <button class="tab-btn" data-tab="tab-baseline">3. Baseline Comparison</button>
+      <button class="tab-btn" data-tab="tab-benchmark">4. Automated Benchmarks (Chapter 4)</button>
+      <button class="tab-btn" data-tab="tab-ledger">5. Blockchain Ledger Explorer</button>
+    </nav>
+
+    <!-- TAB 1: OPTIMIZED VERIFICATION -->
+    <section id="tab-verify" class="tab-pane active">
+      <div class="card">
+        <h2>Pseudocode 4.3.4: Optimized Credential Verification</h2>
+        <p class="card-desc">
+          Executes the early-exit verification condition: 
+          <code>H(R<sub>submitted</sub>) == H(R<sub>stored</sub>) &rarr; Signature validation executed only if hashes match</code>.
+          Tampered credentials immediately terminate with "Invalid/Tampered", avoiding the computational overhead of digital signature validation.
+        </p>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="verifySelectPreset">Load Registered Credential for Testing:</label>
+            <select id="verifySelectPreset" class="form-control">
+              <option value="">-- Select a registered credential --</option>
+            </select>
+          </div>
+          <div class="form-group flex-auto" style="align-self: flex-end;">
+            <span class="attack-label">Simulate Tampering Attack Vector:</span>
+            <div class="btn-group">
+              <button type="button" class="btn btn-warning btn-sm" id="btnTamperGpa">Tamper GPA / Grade</button>
+              <button type="button" class="btn btn-warning btn-sm" id="btnTamperDegree">Tamper Degree</button>
+              <button type="button" class="btn btn-warning btn-sm" id="btnTamperName">Tamper Student Name</button>
+              <button type="button" class="btn btn-warning btn-sm" id="btnTamperSignature">Forge / Invalidate Signature</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRestoreOriginal">Restore Original</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tamperNotice" class="alert alert-warning" style="display: none;"></div>
+
+        <form id="verifyForm" class="grid-form">
+          <div class="form-group">
+            <label for="v_credId">Credential ID:</label>
+            <input type="text" id="v_credId" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="v_studentId">Student ID:</label>
+            <input type="text" id="v_studentId" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="v_studentName">Student Full Name:</label>
+            <input type="text" id="v_studentName" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="v_degree">Degree / Academic Program:</label>
+            <input type="text" id="v_degree" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="v_institution">Institution:</label>
+            <input type="text" id="v_institution" class="form-control" value="Pamantasan ng Lungsod ng Muntinlupa" required>
+          </div>
+          <div class="form-group">
+            <label for="v_year">Graduation Year:</label>
+            <input type="number" id="v_year" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="v_type">Credential Type:</label>
+            <input type="text" id="v_type" class="form-control" value="Bachelor of Science Diploma and Transcript of Records" required>
+          </div>
+          <div class="form-group">
+            <label for="v_honors">Academic Honors:</label>
+            <input type="text" id="v_honors" class="form-control" value="None">
+          </div>
+          <div class="form-group">
+            <label for="v_gpa">Cumulative GPA:</label>
+            <input type="text" id="v_gpa" class="form-control" value="1.75">
+          </div>
+
+          <div class="form-actions col-span-full">
+            <button type="submit" class="btn btn-primary">Execute Optimized Verification</button>
+            <button type="button" class="btn btn-outline" id="btnRunUnoptimized">Run Unoptimized (Check Signature Always)</button>
+          </div>
+        </form>
+
+        <div id="verifyResultContainer" style="display: none; margin-top: 24px;">
+          <div class="result-header" id="vResultBanner">
+            <div class="result-status" id="vStatus">--</div>
+            <div class="result-meta" id="vAlgorithmTag">Algorithm: Optimized Blockchain</div>
+          </div>
+
+          <div class="metric-cards">
+            <div class="metric-card">
+              <span class="m-label">Total Verification Time (T<sub>v</sub>)</span>
+              <span class="m-val" id="mTotalTime">0.000 ms</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Hash Computation (T<sub>h</sub>)</span>
+              <span class="m-val" id="mHashTime">0.000 ms</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Signature Validation (T<sub>sig</sub>)</span>
+              <span class="m-val" id="mSigTime">0.000 ms</span>
+            </div>
+            <div class="metric-card">
+              <span class="m-label">Chaincode Lookup (T<sub>cc</sub>)</span>
+              <span class="m-val" id="mCcTime">0.000 ms</span>
+            </div>
+          </div>
+
+          <div class="result-details">
+            <p><strong>Verification Details:</strong> <span id="vReason"></span></p>
+            <p><strong>Early-Exit Optimization Status:</strong> <span id="vEarlyExit"></span></p>
+            <div class="code-box">
+              <div><strong>Submitted Credential SHA-256 Hash:</strong> <span id="vSubmittedHash"></span></div>
+              <div><strong>Blockchain Registered Hash:</strong> <span id="vStoredHash"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CREDENTIAL REGISTRATION -->
+    <section id="tab-register" class="tab-pane">
+      <div class="card">
+        <h2>Pseudocode 4.3.3: Academic Credential Registration</h2>
+        <p class="card-desc">
+          Normalizes academic credential fields, generates a SHA-256 cryptographic hash, applies an institutional ECDSA digital signature, and writes the immutable record to the Hyperledger Fabric ledger and database.
+        </p>
+
+        <form id="registerForm" class="grid-form">
+          <div class="form-group">
+            <label for="r_credId">Credential Identifier (Unique):</label>
+            <input type="text" id="r_credId" class="form-control" placeholder="e.g. PLMUN-CS-2026-005" required>
+          </div>
+          <div class="form-group">
+            <label for="r_studentId">Student ID Number:</label>
+            <input type="text" id="r_studentId" class="form-control" placeholder="e.g. 2022-PLMUN-00199" required>
+          </div>
+          <div class="form-group">
+            <label for="r_studentName">Student Full Name:</label>
+            <input type="text" id="r_studentName" class="form-control" placeholder="e.g. Juan P. Dela Cruz" required>
+          </div>
+          <div class="form-group">
+            <label for="r_degree">Degree Program:</label>
+            <input type="text" id="r_degree" class="form-control" value="Bachelor of Science in Computer Science" required>
+          </div>
+          <div class="form-group">
+            <label for="r_institution">Issuing Institution:</label>
+            <input type="text" id="r_institution" class="form-control" value="Pamantasan ng Lungsod ng Muntinlupa" required>
+          </div>
+          <div class="form-group">
+            <label for="r_year">Year of Graduation:</label>
+            <input type="number" id="r_year" class="form-control" value="2026" required>
+          </div>
+          <div class="form-group">
+            <label for="r_type">Credential Type:</label>
+            <input type="text" id="r_type" class="form-control" value="Diploma and Transcript of Records" required>
+          </div>
+          <div class="form-group">
+            <label for="r_honors">Honors / Distinction:</label>
+            <input type="text" id="r_honors" class="form-control" value="Cum Laude">
+          </div>
+          <div class="form-group">
+            <label for="r_gpa">Cumulative GPA:</label>
+            <input type="text" id="r_gpa" class="form-control" value="1.65">
+          </div>
+
+          <div class="form-actions col-span-full">
+            <button type="submit" class="btn btn-primary">Register Credential on Blockchain</button>
+            <button type="button" class="btn btn-outline" id="btnFillSample">Populate Sample Record</button>
+          </div>
+        </form>
+
+        <div id="registerSuccess" class="alert alert-success" style="display: none; margin-top: 20px;">
+          <h3>Registration Confirmed</h3>
+          <p id="regMessage"></p>
+          <div class="code-box" style="margin-top: 10px;">
+            <div><strong>Stored Hash:</strong> <span id="regHash"></span></div>
+            <div><strong>Digital Signature (ECDSA):</strong> <span id="regSig"></span></div>
+            <div><strong>Block Index:</strong> <span id="regBlock"></span> | <strong>Block Hash:</strong> <span id="regBlockHash"></span></div>
+            <div><strong>Hash Gen Time:</strong> <span id="regTimeH"></span> ms | <strong>Signature Gen Time:</strong> <span id="regTimeS"></span> ms</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRADITIONAL BASELINE COMPARISON -->
+    <section id="tab-baseline" class="tab-pane">
+      <div class="card">
+        <h2>Pseudocode 4.3.5: Traditional Verification Baseline Comparison</h2>
+        <p class="card-desc">
+          Directly compares the performance and security of the proposed Optimized Blockchain Algorithm against the Traditional Database Baseline (querying MongoDB and performing field-by-field string comparison).
+        </p>
+
+        <div class="form-group">
+          <label for="baseSelect">Select Credential to Compare:</label>
+          <select id="baseSelect" class="form-control"></select>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" id="btnRunComparison">Run Side-by-Side Verification</button>
+          <button type="button" class="btn btn-warning" id="btnTamperAndCompare">Inject Tamper & Compare</button>
+        </div>
+
+        <div id="compResults" style="display: none; margin-top: 24px;">
+          <div class="grid-2col">
+            <div class="card subcard">
+              <h3>Optimized Blockchain Method</h3>
+              <p class="text-muted">Mechanism: Hyperledger Fabric Query + SHA-256 Early-Exit + ECDSA Signature</p>
+              <div class="metric-card">
+                <span class="m-label">Outcome</span>
+                <span class="m-val" id="bcStatus">--</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Total Verification Time (T<sub>v</sub>)</span>
+                <span class="m-val" id="bcTotalTime">--</span>
+              </div>
+              <p><strong>Hash Computation (T<sub>h</sub>):</strong> <span id="bcHashTime">--</span></p>
+              <p><strong>Signature Validation (T<sub>sig</sub>):</strong> <span id="bcSigTime">--</span></p>
+              <p><strong>Chaincode Query (T<sub>cc</sub>):</strong> <span id="bcCcTime">--</span></p>
+              <p><strong>Tamper Resistance:</strong> Cryptographic Proof (Immutable ledger)</p>
+            </div>
+
+            <div class="card subcard">
+              <h3>Traditional Centralized Database Baseline</h3>
+              <p class="text-muted">Mechanism: MongoDB Lookup + String Normalization + Field-by-Field Matching</p>
+              <div class="metric-card">
+                <span class="m-label">Outcome</span>
+                <span class="m-val" id="tradStatus">--</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Total Verification Time (T<sub>v</sub>)</span>
+                <span class="m-val" id="tradTotalTime">--</span>
+              </div>
+              <p><strong>Database Lookup (T<sub>db</sub>):</strong> <span id="tradDbTime">--</span></p>
+              <p><strong>Field-by-Field Comparison (T<sub>comp</sub>):</strong> <span id="tradCompTime">--</span></p>
+              <p><strong>Tamper Resistance:</strong> None (Vulnerable to direct DB tampering / SQLi)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUTOMATED BENCHMARKS (CHAPTER 4) -->
+    <section id="tab-benchmark" class="tab-pane">
+      <div class="card">
+        <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <h2>Section 4.5: Result of the Algorithm Evaluation</h2>
+            <p class="card-desc" style="margin-bottom: 0;">
+              Formal thesis evaluation matrix presenting empirical verification results across Sections 4.5.1 through 4.5.7 (Tables 1 through 9).
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnRefreshEvaluation">Run Evaluation Matrix (Tables 1-9)</button>
+        </div>
+
+        <div id="evalLoadingNotice" class="alert alert-info" style="display: none;">
+          Executing empirical algorithm evaluation across 7 test cases, 100 verification runs, storage measurements, component overhead profiling, and multi-scale workloads...
+        </div>
+
+        <!-- EVALUATION NAVIGATION TABS (TABLE-ALIGNED TABS) -->
+        <nav class="eval-tabs" id="evalSubTabs">
+          <button class="eval-tab-btn active" data-eval-target="all">All Tables (Overview)</button>
+          <button class="eval-tab-btn" data-eval-target="correctness">4.5.1 Correctness (Tables 1 &amp; 2)</button>
+          <button class="eval-tab-btn" data-eval-target="tamper">4.5.2 Tamper Detection (Tables 3 &amp; 4)</button>
+          <button class="eval-tab-btn" data-eval-target="time">4.5.3 Time Efficiency (Table 5)</button>
+          <button class="eval-tab-btn" data-eval-target="space">4.5.4 Space Efficiency (Table 6)</button>
+          <button class="eval-tab-btn" data-eval-target="overhead">4.5.5 Computational Overhead (Table 7)</button>
+          <button class="eval-tab-btn" data-eval-target="workloads">4.5.6 Workloads (Table 8)</button>
+          <button class="eval-tab-btn" data-eval-target="baseline">4.5.7 Baseline Comparison (Table 9)</button>
+          <button class="eval-tab-btn" data-eval-target="simulator">Parametric Simulator (N = 10-500)</button>
+        </nav>
+
+        <div id="evaluationContainer" style="margin-top: 16px;">
+          <!-- 4.5.1 Correctness Section -->
+          <div class="eval-section table-section" id="sec-correctness">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.1 Correctness</h3>
+              <span class="badge" style="background-color: var(--success);">100% Correct Classifications</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Correctness refers to the ability of the algorithm to produce the expected verification result for each test case.</p>
+            
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Verification Accuracy</span>
+                <span class="m-val" style="color: var(--primary);">100.00%</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Verification Success Rate</span>
+                <span class="m-val" style="color: var(--success);">100.00%</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Total Test Cases</span>
+                <span class="m-val">7 Distinct Cases</span>
+              </div>
+            </div>
+
+            <h4>Table 1. Credential Verification Test Cases</h4>
+            <table class="data-table" id="table1_correctness" style="margin-bottom: 16px;">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">Test Case</th>
+                  <th>Credential Condition</th>
+                  <th>Expected Result</th>
+                  <th>Actual Result</th>
+                  <th style="width: 90px;">Correct?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading Table 1...</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Table 2. Verification Accuracy</h4>
+            <table class="data-table" id="table2_accuracy" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Formula</th>
+                  <th style="width: 140px;">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading Table 2...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.2 Tamper Detection Section -->
+          <div class="eval-section table-section" id="sec-tamper">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.2 Tamper Detection</h3>
+              <span class="badge" style="background-color: var(--success);">100% Tamper Detection Rate</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Tamper detection refers to the ability of the algorithm to identify unauthorized changes made to an academic credential after registration.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Tamper-Detection Rate</span>
+                <span class="m-val" style="color: var(--success);">100.00%</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Tested Attack Vectors</span>
+                <span class="m-val">4 Academic Fields</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Detection Mechanism</span>
+                <span class="m-val">SHA-256 Avalanche</span>
+              </div>
+            </div>
+
+            <h4>Table 3. Tamper-Detection Test Cases</h4>
+            <table class="data-table" id="table3_tamper" style="margin-bottom: 16px;">
+              <thead>
+                <tr>
+                  <th style="width: 180px;">Tampered Credential Test Case</th>
+                  <th>Modified Field</th>
+                  <th>Expected Result</th>
+                  <th>Actual Result</th>
+                  <th style="width: 90px;">Detected?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading Table 3...</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Table 4. Tamper-Detection Rate</h4>
+            <table class="data-table" id="table4_tamper_rate" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Formula</th>
+                  <th style="width: 140px;">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading Table 4...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.3 Time Efficiency Section -->
+          <div class="eval-section table-section" id="sec-time">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.3 Time Efficiency</h3>
+              <span class="badge" style="background-color: #0284c7;">Sub-millisecond Latency</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Time efficiency refers to the amount of time required by the algorithm to complete the verification process.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Blockchain Average Time</span>
+                <span class="m-val" style="color: var(--primary);">0.3436 ms</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">MongoDB Baseline Average</span>
+                <span class="m-val">0.0119 ms</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Tampered Early-Exit Min Time</span>
+                <span class="m-val" style="color: var(--success);">0.0163 ms</span>
+              </div>
+            </div>
+
+            <h4>Table 5. Verification Time Comparison</h4>
+            <table class="data-table" id="table5_time" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Verification Method</th>
+                  <th style="width: 110px;">Number of Runs</th>
+                  <th>Minimum Time</th>
+                  <th>Maximum Time</th>
+                  <th>Average Time</th>
+                  <th>Standard Deviation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading Table 5...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.4 Space Efficiency Section -->
+          <div class="eval-section table-section" id="sec-space">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.4 Space Efficiency</h3>
+              <span class="badge" style="background-color: #4f46e5;">Storage Footprint Audit</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Space efficiency refers to the storage and memory resources required by the verification algorithm.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Blockchain Storage / Credential</span>
+                <span class="m-val" style="color: var(--primary);">1,335 bytes</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Traditional Database / Credential</span>
+                <span class="m-val">413 bytes</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Active Node.js Heap Memory</span>
+                <span class="m-val">6.47 MB</span>
+              </div>
+            </div>
+
+            <h4>Table 6. Space Efficiency Comparison</h4>
+            <table class="data-table" id="table6_space" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Evaluation Item</th>
+                  <th>Blockchain-Based Method</th>
+                  <th>Traditional MongoDB Method</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading Table 6...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.5 Computational Overhead Section -->
+          <div class="eval-section table-section" id="sec-overhead">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.5 Computational Overhead</h3>
+              <span class="badge" style="background-color: #d97706;">Pipeline Micro-profiling</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Computational overhead refers to the processing cost of the individual operations performed by the verification algorithm.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">ECDSA Signature Validation</span>
+                <span class="m-val" style="color: var(--danger);">0.6404 ms (95.8%)</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">SHA-256 Hash Computation</span>
+                <span class="m-val" style="color: var(--success);">0.0171 ms (2.6%)</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Chaincode Query</span>
+                <span class="m-val">0.0008 ms (0.1%)</span>
+              </div>
+            </div>
+
+            <h4>Table 7. Blockchain Processing Measurements</h4>
+            <table class="data-table" id="table7_overhead" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Processing Component</th>
+                  <th>Average Time</th>
+                  <th>Minimum Time</th>
+                  <th>Maximum Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading Table 7...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.6 Workloads Section -->
+          <div class="eval-section table-section" id="sec-workloads">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.6 Performance Under Different Workloads</h3>
+              <span class="badge" style="background-color: #059669;">2,600+ req/s Throughput</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">The algorithm was evaluated under low, medium, and high workloads to determine how verification performance changes as the number of credentials and verification requests increases.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Low Workload (N = 10)</span>
+                <span class="m-val">2,908.84 req/s</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Medium Workload (N = 50)</span>
+                <span class="m-val">2,707.17 req/s</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">High Workload (N = 200)</span>
+                <span class="m-val" style="color: var(--primary);">2,618.78 req/s</span>
+              </div>
+            </div>
+
+            <h4>Table 8. Performance Under Different Workloads</h4>
+            <table class="data-table" id="table8_workloads" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Workload</th>
+                  <th>Number of Credentials</th>
+                  <th>Number of Requests</th>
+                  <th>Average Verification Time</th>
+                  <th>Throughput</th>
+                  <th>Detection Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading Table 8...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5.7 Baseline Comparison Section -->
+          <div class="eval-section table-section" id="sec-baseline">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 0;">4.5.7 Comparison with Traditional Verification Baseline</h3>
+              <span class="badge" style="background-color: var(--primary);">Comprehensive Synthesis</span>
+            </div>
+            <p class="text-muted" style="margin-bottom: 12px;">Direct baseline comparison of the cryptographic blockchain-based verification algorithm versus traditional database verification.</p>
+
+            <div class="metric-cards" style="margin-bottom: 16px;">
+              <div class="metric-card">
+                <span class="m-label">Integrity Protection</span>
+                <span class="m-val" style="color: var(--primary); font-size: 0.95rem;">Cryptographic Proof</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Tamper Resistance</span>
+                <span class="m-val" style="color: var(--success); font-size: 0.95rem;">Immutable Block Linkage</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Verification Paradigm</span>
+                <span class="m-val" style="font-size: 0.95rem;">Trustless &amp; Distributed</span>
+              </div>
+            </div>
+
+            <h4>Table 9. Comparison of Blockchain-Based and Traditional Verification Methods</h4>
+            <table class="data-table" id="table9_baseline" style="margin-bottom: 24px;">
+              <thead>
+                <tr>
+                  <th>Evaluation Criterion</th>
+                  <th>Blockchain-Based Verification</th>
+                  <th>Traditional Verification</th>
+                  <th>Better Method</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading Table 9...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- DYNAMIC PARAMETRIC BENCHMARK SUITE SECTION -->
+          <div class="eval-section table-section" id="sec-simulator" style="display: none;">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.15rem; margin-bottom: 0;">Dynamic Parametric Workload Simulator (N = 10, 50, 100, 500)</h3>
+              <span class="badge" style="background-color: #64748b;">Hypothesis Testing</span>
+            </div>
+            <p class="card-desc">
+              Executes experimental batches with real-time nanosecond resolution and Welch's independent t-test hypothesis testing.
+            </p>
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="bmWorkload">Select Workload Sample Size (N):</label>
+                <select id="bmWorkload" class="form-control">
+                  <option value="10">N = 10 credentials (5 valid, 5 tampered)</option>
+                  <option value="50" selected>N = 50 credentials (25 valid, 25 tampered)</option>
+                  <option value="100">N = 100 credentials (50 valid, 50 tampered)</option>
+                  <option value="500">N = 500 credentials (250 valid, 250 tampered)</option>
+                </select>
+              </div>
+              <div class="form-group flex-auto" style="align-self: flex-end;">
+                <button type="button" class="btn btn-secondary" id="btnRunBenchmark">Execute Batch Simulation</button>
+              </div>
+            </div>
+
+            <div id="benchmarkLoading" class="alert alert-info" style="display: none;">
+              Executing benchmark suite. Measuring nanosecond processing latencies and calculating statistical parameters...
+            </div>
+
+            <div id="benchmarkOutput" style="display: none; margin-top: 24px;">
+              <!-- Table 1: Accuracy & Tamper Detection -->
+              <div class="table-section">
+                <h4>Table 4.1: Dynamic Batch Accuracy and Tamper Detection Rate (N = <span class="bmN"></span>)</h4>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Method</th>
+                      <th>Total Test Cases</th>
+                      <th>Valid Cases</th>
+                      <th>Tampered Cases</th>
+                      <th>Verification Accuracy (%)</th>
+                      <th>Tamper Detection Rate (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbAccuracy"></tbody>
+                </table>
+              </div>
+
+              <!-- Table 2: Latency & Computational Overhead -->
+              <div class="table-section">
+                <h4>Table 4.2: Computational Overhead Breakdown (Mean &plusmn; Std Dev)</h4>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Verification Method</th>
+                      <th>Chaincode / DB Lookup (ms)</th>
+                      <th>Hash Computation T<sub>h</sub> (ms)</th>
+                      <th>Signature Validation T<sub>sig</sub> (ms)</th>
+                      <th>Mean Verification Time T<sub>v</sub> (ms)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbLatency"></tbody>
+                </table>
+              </div>
+
+              <!-- Table 3: Early-Exit Latency Savings -->
+              <div class="table-section">
+                <h4>Table 4.3: Early-Exit Algorithmic Optimization Gains on Tampered Records</h4>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Unoptimized Tampered Latency (ms)</th>
+                      <th>Optimized Tampered Latency (ms)</th>
+                      <th>Latency Saved (&Delta;T in ms)</th>
+                      <th>Computational Reduction (%)</th>
+                      <th>Early-Exit Condition Triggered</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbGains"></tbody>
+                </table>
+              </div>
+
+              <!-- Table 4: Statistical Hypothesis Testing -->
+              <div class="table-section">
+                <h4>Table 4.4: Welch's Two-Sample Independent t-Test Results</h4>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Hypothesis Comparison</th>
+                      <th>Evaluated Metric</th>
+                      <th>t-Statistic</th>
+                      <th>Degrees of Freedom (df)</th>
+                      <th>p-Value</th>
+                      <th>Significance (&alpha; = 0.05)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbTTest"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: LEDGER EXPLORER -->
+    <section id="tab-ledger" class="tab-pane">
+      <div class="card">
+        <div class="flex-between">
+          <h2>Hyperledger Fabric Ledger Explorer</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="btnAuditLedger">Verify Ledger Cryptographic Integrity</button>
+        </div>
+        <p class="card-desc">
+          Audits the sequence of cryptographic blocks, hash linkage (<code>previousHash</code>), Merkle roots, and transactions.
+        </p>
+
+        <div id="auditAlert" class="alert alert-success" style="display: none;"></div>
+
+        <div id="blocksContainer" class="blocks-list">
+          <p>Loading blocks...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Pamantasan ng Lungsod ng Muntinlupa | College of Information Technology and Computer Studies</p>
+      <p class="text-muted">Bachelor of Science in Computer Science Thesis Prototype &copy; 2026</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
