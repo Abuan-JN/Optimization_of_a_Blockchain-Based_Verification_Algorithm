@@ -620,11 +620,217 @@ function runComprehensiveAlgorithmEvaluation(blockchainLedger, database, issuerK
   };
 }
 
+/**
+ * Runs a dedicated early-exit optimization evaluation.
+ *
+ * Compares the Optimized Blockchain algorithm (early-exit on hash mismatch)
+ * against the Unoptimized Blockchain algorithm (always validates signature)
+ * across valid and tampered credential workloads. Produces a focused table
+ * quantifying the computational savings from bypassing ECDSA signature
+ * validation when the cryptographic hash does not match.
+ *
+ * @param {BlockchainLedger} blockchainLedger - The ledger instance
+ * @param {TraditionalDatabase} database - The traditional database instance
+ * @param {Object} issuerKeypair - The institutional ECDSA keypair
+ * @returns {Object} Early-exit optimization evaluation results
+ */
+function runEarlyExitEvaluation(blockchainLedger, database, issuerKeypair) {
+  const tamperTypes = ["gpa", "degree", "studentName", "graduationYear"];
+  const sampleSize = 500;
+  const credentials = generateSyntheticCredentials(sampleSize, 5000);
+
+  // Register all credentials in both stores
+  for (const cred of credentials) {
+    if (!blockchainLedger.queryCredential(cred.credentialId)) {
+      const normalized = normalizeCredential(cred);
+      const { hash } = computeCredentialHash(normalized);
+      const { signatureHex } = generateDigitalSignature(hash, issuerKeypair.privateKey);
+      blockchainLedger.registerCredential(cred.credentialId, hash, signatureHex, "PLMun CA");
+    }
+    if (!database.findById(cred.credentialId)) {
+      database.insert(cred);
+    }
+  }
+
+  // Build test cases: 50% valid, 50% tampered
+  const halfCount = Math.floor(sampleSize / 2);
+  const testCases = [];
+
+  for (let i = 0; i < halfCount; i++) {
+    testCases.push({ credential: credentials[i], isTampered: false, tamperType: "None" });
+  }
+  for (let i = halfCount; i < sampleSize; i++) {
+    const tType = tamperTypes[(i - halfCount) % tamperTypes.length];
+    testCases.push({
+      credential: createTamperedCredential(credentials[i], tType),
+      isTampered: true,
+      tamperType: tType
+    });
+  }
+
+  // Execute all three algorithms on every test case
+  const results = [];
+  for (const tc of testCases) {
+    const opt = verifyCredentialOptimized(tc.credential, blockchainLedger, issuerKeypair.publicKey);
+    const unopt = verifyCredentialUnoptimized(tc.credential, blockchainLedger, issuerKeypair.publicKey);
+    const trad = verifyCredentialTraditional(tc.credential, database);
+
+    results.push({
+      isTampered: tc.isTampered,
+      tamperType: tc.tamperType,
+      optimized: {
+        status: opt.status,
+        totalTimeMs: opt.totalTimeMs,
+        hashTimeMs: opt.hashTimeMs,
+        signatureTimeMs: opt.signatureTimeMs,
+        chaincodeTimeMs: opt.chaincodeTimeMs,
+        earlyExitTriggered: opt.earlyExitTriggered,
+        signatureSkipped: opt.signatureSkipped
+      },
+      unoptimized: {
+        status: unopt.status,
+        totalTimeMs: unopt.totalTimeMs,
+        hashTimeMs: unopt.hashTimeMs,
+        signatureTimeMs: unopt.signatureTimeMs,
+        chaincodeTimeMs: unopt.chaincodeTimeMs
+      },
+      traditional: {
+        status: trad.status,
+        totalTimeMs: trad.totalTimeMs,
+        dbLookupTimeMs: trad.dbLookupTimeMs,
+        comparisonTimeMs: trad.comparisonTimeMs,
+        mismatchedFields: trad.mismatchedFields
+      },
+      latencySavedVsOptimizedMs: unopt.totalTimeMs - opt.totalTimeMs,
+      latencySavedVsTraditionalMs: trad.totalTimeMs - opt.totalTimeMs
+    });
+  }
+
+  // Aggregate metrics for tampered records (where early-exit applies)
+  const tamperedResults = results.filter(r => r.isTampered);
+  const validResults = results.filter(r => !r.isTampered);
+
+  const optTamperedTimes = tamperedResults.map(r => r.optimized.totalTimeMs);
+  const unoptTamperedTimes = tamperedResults.map(r => r.unoptimized.totalTimeMs);
+  const tradTamperedTimes = tamperedResults.map(r => r.traditional.totalTimeMs);
+  const optValidTimes = validResults.map(r => r.optimized.totalTimeMs);
+  const unoptValidTimes = validResults.map(r => r.unoptimized.totalTimeMs);
+  const tradValidTimes = validResults.map(r => r.traditional.totalTimeMs);
+
+  const earlyExitTriggeredCount = tamperedResults.filter(r => r.optimized.earlyExitTriggered).length;
+  const signatureSkippedCount = tamperedResults.filter(r => r.optimized.signatureSkipped).length;
+
+  const avgOptTampered = optTamperedTimes.reduce((a, b) => a + b, 0) / optTamperedTimes.length;
+  const avgUnoptTampered = unoptTamperedTimes.reduce((a, b) => a + b, 0) / unoptTamperedTimes.length;
+  const avgTradTampered = tradTamperedTimes.reduce((a, b) => a + b, 0) / tradTamperedTimes.length;
+  const avgOptValid = optValidTimes.reduce((a, b) => a + b, 0) / optValidTimes.length;
+  const avgUnoptValid = unoptValidTimes.reduce((a, b) => a + b, 0) / unoptValidTimes.length;
+  const avgTradValid = tradValidTimes.reduce((a, b) => a + b, 0) / tradValidTimes.length;
+
+  const totalLatencySavedVsOpt = results.reduce((a, b) => a + b.latencySavedVsOptimizedMs, 0);
+  const totalLatencySavedVsTrad = results.reduce((a, b) => a + b.latencySavedVsTraditionalMs, 0);
+  const avgLatencySavedTamperedVsOpt = tamperedResults.reduce((a, b) => a + b.latencySavedVsOptimizedMs, 0) / tamperedResults.length;
+  const avgLatencySavedTamperedVsTrad = tamperedResults.reduce((a, b) => a + b.latencySavedVsTraditionalMs, 0) / tamperedResults.length;
+  const percentReductionTamperedVsOpt = avgUnoptTampered > 0
+    ? ((avgUnoptTampered - avgOptTampered) / avgUnoptTampered) * 100
+    : 0;
+  const percentReductionTamperedVsTrad = avgTradTampered > 0
+    ? ((avgTradTampered - avgOptTampered) / avgTradTampered) * 100
+    : 0;
+
+  // Welch's t-test: Optimized vs Unoptimized on tampered records
+  const welchTTestTampered = calculateTTest(optTamperedTimes, unoptTamperedTimes);
+
+  // Per-tamper-type breakdown
+  const tamperTypeBreakdown = {};
+  for (const tType of tamperTypes) {
+    const typeResults = tamperedResults.filter(r => r.tamperType === tType);
+    if (typeResults.length === 0) continue;
+    tamperTypeBreakdown[tType] = {
+      count: typeResults.length,
+      earlyExitTriggered: typeResults.filter(r => r.optimized.earlyExitTriggered).length,
+      avgOptimizedMs: typeResults.reduce((a, b) => a + b.optimized.totalTimeMs, 0) / typeResults.length,
+      avgUnoptimizedMs: typeResults.reduce((a, b) => a + b.unoptimized.totalTimeMs, 0) / typeResults.length,
+      avgTraditionalMs: typeResults.reduce((a, b) => a + b.traditional.totalTimeMs, 0) / typeResults.length,
+      avgLatencySavedVsOptimizedMs: typeResults.reduce((a, b) => a + b.latencySavedVsOptimizedMs, 0) / typeResults.length,
+      avgLatencySavedVsTraditionalMs: typeResults.reduce((a, b) => a + b.latencySavedVsTraditionalMs, 0) / typeResults.length
+    };
+  }
+
+  // Signature validation overhead analysis
+  const totalSignatureTimeOpt = results.reduce((a, b) => a + b.optimized.signatureTimeMs, 0);
+  const totalSignatureTimeUnopt = results.reduce((a, b) => a + b.unoptimized.signatureTimeMs, 0);
+  const signatureTimeSkipped = totalSignatureTimeUnopt - totalSignatureTimeOpt;
+
+  return {
+    sampleSize,
+    validCasesCount: validResults.length,
+    tamperedCasesCount: tamperedResults.length,
+    earlyExitTriggeredCount,
+    signatureSkippedCount,
+    earlyExitRatePercent: (earlyExitTriggeredCount / tamperedResults.length) * 100,
+    performance: {
+      tamperedRecords: {
+        optimizedAvgMs: parseFloat(avgOptTampered.toFixed(4)),
+        unoptimizedAvgMs: parseFloat(avgUnoptTampered.toFixed(4)),
+        traditionalAvgMs: parseFloat(avgTradTampered.toFixed(4)),
+        latencySavedMs: parseFloat(avgLatencySavedTamperedVsOpt.toFixed(4)),
+        latencySavedVsTraditionalMs: parseFloat(avgLatencySavedTamperedVsTrad.toFixed(4)),
+        percentReduction: parseFloat(percentReductionTamperedVsOpt.toFixed(2)),
+        percentReductionVsTraditional: parseFloat(percentReductionTamperedVsTrad.toFixed(2)),
+        welchTTest: welchTTestTampered
+      },
+      validRecords: {
+        optimizedAvgMs: parseFloat(avgOptValid.toFixed(4)),
+        unoptimizedAvgMs: parseFloat(avgUnoptValid.toFixed(4)),
+        traditionalAvgMs: parseFloat(avgTradValid.toFixed(4))
+      },
+      signatureOverhead: {
+        totalOptimizedSignatureTimeMs: parseFloat(totalSignatureTimeOpt.toFixed(4)),
+        totalUnoptimizedSignatureTimeMs: parseFloat(totalSignatureTimeUnopt.toFixed(4)),
+        signatureTimeSkippedMs: parseFloat(signatureTimeSkipped.toFixed(4)),
+        percentSignatureOverheadEliminated:
+          totalSignatureTimeUnopt > 0
+            ? parseFloat(((signatureTimeSkipped / totalSignatureTimeUnopt) * 100).toFixed(2))
+            : 0
+      }
+    },
+    tamperTypeBreakdown,
+    totalLatencySavedMs: parseFloat(totalLatencySavedVsOpt.toFixed(4)),
+    totalLatencySavedVsTraditionalMs: parseFloat(totalLatencySavedVsTrad.toFixed(4)),
+    table: {
+      header: [
+        "Credential Type",
+        "Tamper Type",
+        "Optimized Time (ms)",
+        "Unoptimized Time (ms)",
+        "Traditional Time (ms)",
+        "Latency Saved vs Optimized (ms)",
+        "Latency Saved vs Traditional (ms)",
+        "Early-Exit Triggered",
+        "Signature Skipped"
+      ],
+      rows: results.map(r => [
+        r.isTampered ? "Tampered" : "Valid",
+        r.tamperType,
+        r.optimized.totalTimeMs.toFixed(4),
+        r.unoptimized.totalTimeMs.toFixed(4),
+        r.traditional.totalTimeMs.toFixed(4),
+        r.latencySavedVsOptimizedMs.toFixed(4),
+        r.latencySavedVsTraditionalMs.toFixed(4),
+        r.optimized.earlyExitTriggered ? "Yes" : "No",
+        r.optimized.signatureSkipped ? "Yes" : "No"
+      ])
+    }
+  };
+}
+
 module.exports = {
   generateSyntheticCredentials,
   createTamperedCredential,
   calculateStats,
   calculateTTest,
   runBenchmarkSuite,
-  runComprehensiveAlgorithmEvaluation
+  runComprehensiveAlgorithmEvaluation,
+  runEarlyExitEvaluation
 };

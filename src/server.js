@@ -20,7 +20,8 @@ const {
   runBenchmarkSuite,
   runComprehensiveAlgorithmEvaluation,
   generateSyntheticCredentials,
-  createTamperedCredential
+  createTamperedCredential,
+  runEarlyExitEvaluation
 } = require("./benchmark");
 
 // Initialize system components
@@ -345,6 +346,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         success: true,
         evaluation: evaluationResults
+      });
+    }
+
+    // Early-Exit Optimization Evaluation Endpoint
+    if ((pathname === "/api/evaluation/early-exit" && req.method === "GET") ||
+        (pathname === "/api/evaluation/early-exit/run" && req.method === "POST")) {
+      const earlyExitResults = runEarlyExitEvaluation(ledger, database, issuerKeypair);
+      return sendJson(res, 200, {
+        success: true,
+        earlyExit: earlyExitResults
       });
     }
 

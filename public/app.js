@@ -685,10 +685,88 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Early-Exit Optimization Evaluation Fetcher
+  async function fetchEarlyExitEvaluation() {
+    const loading = document.getElementById("earlyExitLoading");
+    const output = document.getElementById("earlyExitOutput");
+    if (loading) loading.style.display = "block";
+    if (output) output.style.display = "none";
+
+    try {
+      const res = await fetch("/api/evaluation/early-exit");
+      const data = await res.json();
+      if (!data.success || !data.earlyExit) {
+        throw new Error(data.error || "Failed to load early-exit evaluation data");
+      }
+      const ee = data.earlyExit;
+
+      // Summary metrics
+      document.getElementById("eeRate").textContent = ee.earlyExitRatePercent.toFixed(2) + "%";
+      document.getElementById("eeLatencySaved").textContent = ee.performance.tamperedRecords.latencySavedMs + " ms";
+      document.getElementById("eePercentReduction").textContent = ee.performance.tamperedRecords.percentReduction + "%";
+      document.getElementById("eeLatencyVsTrad").textContent = ee.performance.tamperedRecords.latencySavedVsTraditionalMs + " ms";
+      document.getElementById("eePercentVsTrad").textContent = ee.performance.tamperedRecords.percentReductionVsTraditional + "%";
+      document.getElementById("eeSignatureEliminated").textContent = ee.performance.signatureOverhead.percentSignatureOverheadEliminated + "%";
+      document.getElementById("eeSampleSize").textContent = ee.sampleSize;
+
+      // Early-Exit Results Table (9 columns now)
+      const tb = document.getElementById("eeTableBody");
+      tb.innerHTML = ee.table.rows.map(row => `
+        <tr>
+          <td>${row[0]}</td>
+          <td>${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+          <td>${row[4]}</td>
+          <td>${row[5]}</td>
+          <td>${row[6]}</td>
+          <td>${row[7]}</td>
+          <td>${row[8]}</td>
+        </tr>
+      `).join("");
+
+      // Performance Summary (6 columns now)
+      const summary = document.getElementById("eeSummaryBody");
+      const perf = ee.performance;
+      summary.innerHTML = `
+        <tr>
+          <td>Tampered Records</td>
+          <td>${perf.tamperedRecords.optimizedAvgMs}</td>
+          <td>${perf.tamperedRecords.unoptimizedAvgMs}</td>
+          <td>${perf.tamperedRecords.traditionalAvgMs}</td>
+          <td><strong style="color: var(--success);">-${perf.tamperedRecords.latencySavedMs}</strong></td>
+          <td><strong style="color: var(--warning);">-${perf.tamperedRecords.latencySavedVsTraditionalMs}</strong></td>
+        </tr>
+        <tr>
+          <td>Valid Records</td>
+          <td>${perf.validRecords.optimizedAvgMs}</td>
+          <td>${perf.validRecords.unoptimizedAvgMs}</td>
+          <td>${perf.validRecords.traditionalAvgMs}</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+      `;
+
+      if (loading) loading.style.display = "none";
+      if (output) output.style.display = "block";
+    } catch (err) {
+      console.error("Failed to load early-exit evaluation:", err);
+      if (loading) loading.style.display = "none";
+      alert("Error loading early-exit evaluation: " + err.message);
+    }
+  }
+
   const btnRefreshEval = document.getElementById("btnRefreshEvaluation");
   if (btnRefreshEval) {
     btnRefreshEval.addEventListener("click", () => {
       fetchAlgorithmEvaluation();
+    });
+  }
+
+  const btnRunEarlyExit = document.getElementById("btnRunEarlyExit");
+  if (btnRunEarlyExit) {
+    btnRunEarlyExit.addEventListener("click", () => {
+      fetchEarlyExitEvaluation();
     });
   }
 
@@ -706,7 +784,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (target === "all") {
         // Show all standard evaluation sections (4.5.1 through 4.5.7)
         evalSections.forEach(sec => {
-          if (sec.id === "sec-simulator") {
+          if (sec.id === "sec-simulator" || sec.id === "sec-early-exit") {
             sec.style.display = "none";
           } else {
             sec.style.display = "block";
@@ -716,6 +794,11 @@ document.addEventListener("DOMContentLoaded", () => {
         // Show only the simulator section
         evalSections.forEach(sec => {
           sec.style.display = (sec.id === "sec-simulator") ? "block" : "none";
+        });
+      } else if (target === "early-exit") {
+        // Show only the early-exit section
+        evalSections.forEach(sec => {
+          sec.style.display = (sec.id === "sec-early-exit") ? "block" : "none";
         });
       } else {
         // Show only the selected section

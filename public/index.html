@@ -309,6 +309,7 @@
           <button class="eval-tab-btn" data-eval-target="workloads">4.5.6 Workloads (Table 8)</button>
           <button class="eval-tab-btn" data-eval-target="baseline">4.5.7 Baseline Comparison (Table 9)</button>
           <button class="eval-tab-btn" data-eval-target="simulator">Parametric Simulator (N = 10-500)</button>
+          <button class="eval-tab-btn" data-eval-target="early-exit">Early-Exit Optimization Evaluation</button>
         </nav>
 
         <div id="evaluationContainer" style="margin-top: 16px;">
@@ -719,6 +720,103 @@
               </div>
             </div>
           </div>
+
+          <!-- EARLY-EXIT OPTIMIZATION EVALUATION SECTION -->
+          <div class="eval-section table-section" id="sec-early-exit" style="display: none;">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="font-size: 1.15rem; margin-bottom: 0;">Early-Exit Optimization Evaluation</h3>
+              <span class="badge" style="background-color: #7c3aed;">Computational Savings Analysis</span>
+            </div>
+            <p class="card-desc">
+              Quantifies the computational savings from the early-exit optimization: when the submitted
+              credential's SHA-256 hash does not match the ledger's registered hash, ECDSA signature
+              validation is bypassed entirely, eliminating asymmetric cryptographic overhead on tampered records.
+            </p>
+
+            <div class="form-row" style="margin-bottom: 16px;">
+              <div class="form-group flex-auto" style="align-self: flex-end;">
+                <button type="button" class="btn btn-primary" id="btnRunEarlyExit">Run Early-Exit Evaluation</button>
+              </div>
+            </div>
+
+            <div id="earlyExitLoading" class="alert alert-info" style="display: none;">
+              Running early-exit optimization evaluation across 100 credentials (50 valid, 50 tampered)...
+            </div>
+
+            <div id="earlyExitOutput" style="display: none; margin-top: 24px;">
+              <!-- Summary Metrics -->
+              <div class="metric-cards" style="margin-bottom: 24px;">
+                <div class="metric-card">
+                  <span class="m-label">Early-Exit Trigger Rate</span>
+                  <span class="m-val" id="eeRate" style="color: var(--primary);">--</span>
+                </div>
+                <div class="metric-card">
+                  <span class="m-label">Avg Latency Saved / Tampered Record (vs Opt)</span>
+                  <span class="m-val" id="eeLatencySaved" style="color: var(--success);">-- ms</span>
+                </div>
+                <div class="metric-card">
+                  <span class="m-label">Percent Reduction vs Unoptimized</span>
+                  <span class="m-val" id="eePercentReduction" style="color: var(--success);">--%</span>
+                </div>
+                <div class="metric-card">
+                  <span class="m-label">Latency Saved vs Traditional</span>
+                  <span class="m-val" id="eeLatencyVsTrad" style="color: var(--warning);">-- ms</span>
+                </div>
+                <div class="metric-card">
+                  <span class="m-label">Percent Reduction vs Traditional</span>
+                  <span class="m-val" id="eePercentVsTrad" style="color: var(--warning);">--%</span>
+                </div>
+                <div class="metric-card">
+                  <span class="m-label">Signature Overhead Eliminated</span>
+                  <span class="m-val" id="eeSignatureEliminated" style="color: var(--danger);">--%</span>
+                </div>
+              </div>
+
+              <!-- Early-Exit Evaluation Table -->
+              <div class="table-section">
+                <h4>Early-Exit Optimization Results (N = <span id="eeSampleSize">--</span>)</h4>
+                <table class="data-table" id="eeTable">
+                  <thead>
+                    <tr>
+                      <th>Credential Type</th>
+                      <th>Tamper Type</th>
+                      <th>Optimized Time (ms)</th>
+                      <th>Unoptimized Time (ms)</th>
+                      <th>Traditional Time (ms)</th>
+                      <th>Latency Saved vs Opt (ms)</th>
+                      <th>Latency Saved vs Trad (ms)</th>
+                      <th>Early-Exit Triggered</th>
+                      <th>Signature Skipped</th>
+                    </tr>
+                  </thead>
+                  <tbody id="eeTableBody">
+                    <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Click "Run Early-Exit Evaluation" to generate results.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Performance Summary -->
+              <div class="table-section" style="margin-top: 24px;">
+                <h4>Performance Summary</h4>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Record Type</th>
+                      <th>Optimized Avg (ms)</th>
+                      <th>Unoptimized Avg (ms)</th>
+                      <th>Traditional Avg (ms)</th>
+                      <th>Saved vs Opt (ms)</th>
+                      <th>Saved vs Trad (ms)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="eeSummaryBody">
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
