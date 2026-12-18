@@ -118,7 +118,7 @@ These v1 files are preserved for reference only and are no longer active.
 
 1. Navigate to the project directory:
    ```bash
-   cd "E:\Coding-Projects\Thesis\Optimization_of_a_Blockchain-Based_Verification_Algorithm"
+   cd Optimization_of_a_Blockchain-Based_Verification_Algorithm
    ```
 
 2. Install dependencies:
