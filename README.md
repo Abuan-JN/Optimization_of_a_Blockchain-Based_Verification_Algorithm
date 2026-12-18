@@ -64,36 +64,39 @@ Three verification algorithm families are implemented and compared:
 
 ```
 .
-├── package.json              # Node.js project metadata
-├── datacreate.py             # Data creation / staging script
-├── js.js                     # Standalone algorithm utilities (v1 reference)
-├── src/                      # Source code (Node.js ESM modules)
-│   ├── algorithm.js          # Core cryptographic algorithms (v1 reference)
-│   ├── blockchain.js         # Blockchain ledger (Blocks, Transactions, World State) (v1 reference)
-│   ├── database.js           # Traditional document-store baseline (v1 reference)
-│   ├── issuer-keys.js        # ECDSA keypair management (secp256k1) (v1 reference)
-│   ├── parity.js             # Blockchain ↔ Database synchronization (v1 reference)
-│   ├── benchmark.js          # Benchmark suite (v1 reference)
-│   ├── import.js             # Credential import utility
-│   ├── seed.js               # Seed data generator
-│   ├── server.js             # v1 HTTP server
-│   └── sync.js               # v1 sync utility
-├── data/                     # Persistent data files
-│   ├── blockchain.json       # Blockchain ledger state
-│   ├── database.json         # Document-store records
-│   └── issuer_keys.json      # Institutional keypair
-├── public/                   # Web UI
-│   ├── index.html            # Main interface
-│   ├── style.css             # Styling
-│   └── app.js                # Front-end logic & API integration
-├── test/                     # Test suite
-│   ├── verify.js             # Comprehensive algorithm tests
-│   ├── custom-webpage-test.js # Custom webpage API test suite
-│   ├── custom-test-results.md # Custom test results report
-│   ├── custom-test-results.json # Machine-readable test results
-│   └── screenshots/          # Webpage screenshots
+├── archived/                 # Superseded v1 prototype source (moved here on v2 sync)
+├── data/                     # Persistent data files (v2)
+│   └── state.json            # Prototype ledger state (issuer keys, chain, world state, records)
+├── package.json              # Node.js project metadata (v2.0.0)
+├── PURPOSE.md                # Prototype purpose, algorithms, features, architecture
+├── public/                   # Web UI (v2)
+│   ├── app.js                # Front-end controller & API integration
+│   ├── index.html            # 4-tab UI (Verify, Register, Benchmark, Ledger)
+│   └── style.css             # Responsive styling with CSS variables
+├── src/                      # Source code (Node.js ESM modules, v2)
+│   ├── server.js             # HTTP API server (8 endpoints, static serving)
+│   ├── ledger.js             # Core ledger: genesis, blocks, Merkle batches, world state, audit
+│   └── benchmark.js          # Evaluation harness: correctness, timing, workloads, statistics
 └── README.md                 # This file
 ```
+
+**Shared primitives:** The v2 prototype reuses crypto, hashing, Merkle, and algorithm routines from `benchmark/src/` (`crypto.js`, `dataset.js`, `algorithms.js`) in the parent thesis directory, so the prototype and thesis benchmark exercise identical code.
+
+## Archived (v1)
+
+The previous v1 prototype source was moved to `archived/` when syncing to `version-2-major-rvse`:
+
+```
+archived/
+├── data/          # v1 blockchain.json, database.json, issuer_keys.json
+├── public/        # v1 web UI (app.js, index.html, style.css)
+├── src/           # v1 source (server.js, blockchain.js, algorithm.js, etc.)
+├── test/          # v1 test suite (verify.js, custom-webpage-test.js, results)
+├── datacreate.py  # v1 data creation / staging script
+└── js.js          # v1 standalone algorithm utilities
+```
+
+These v1 files are preserved for reference only and are no longer active.
 
 **Prototype (active development)** lives in the parent thesis directory at `prototype/` and reuses `benchmark/src/` crypto primitives:
 - `prototype/src/server.js` — v2 HTTP API server
