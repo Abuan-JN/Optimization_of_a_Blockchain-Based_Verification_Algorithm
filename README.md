@@ -144,7 +144,7 @@ On first startup, the system auto-seeds 4 initial academic credentials from **Pa
 - Jaifi Niel D. Abuan — Bachelor of Science in Computer Science (Magna Cum Laude, GPA 1.35)
 - Erica Jane Gonzales — Bachelor of Science in Computer Science (Cum Laude, GPA 1.50)
 - Cyrine Panal — Bachelor of Science in Computer Science (Cum Laude, GPA 1.55)
-- Mark Anthony Santos — Bachelor of Science in Information Technology (GPA 2.10, 2025)
+- Aron T. Sabondo — Bachelor of Science in Information Technology (GPA 2.10, 2025)
 
 ---
 
